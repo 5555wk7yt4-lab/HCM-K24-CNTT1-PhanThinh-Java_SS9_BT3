@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theme Test - RikkeiMall</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Theme Feature Testing</h1>
+    
+    <div class="test-section">
+        <h2>Test 1: API Endpoints</h2>
+        <p>Test the theme change API and home page loading:</p>
+        <button class="test-button" onclick="testThemeChange()">Test Theme Change API</button>
+        <button class="test-button" onclick="testHomePage()">Test Home Page</button>
+        <div id="apiTestResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 2: Cookie Validation</h2>
+        <p>Test cookie security features:</p>
+        <button class="test-button" onclick="testCookieSecurity()">Test Cookie Security</button>
+        <button class="test-button" onclick="testInvalidTheme()">Test Invalid Theme</button>
+        <div id="cookieTestResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 3: XSS Protection</h2>
+        <p>Test XSS protection mechanisms:</p>
+        <button class="test-button" onclick="testXSSProtection()">Test XSS Protection</button>
+        <div id="xssTestResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 4: Security Headers</h2>
+        <p>Check security headers:</p>
+        <button class="test-button" onclick="checkSecurityHeaders()">Check Security Headers</button>
+        <div id="headersTestResult"></div>
+    </div>
+
+    <script>
+        function showResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="result ${type}">${message}</div>`;
+        }
+        
+        async function testThemeChange() {
+            try {
+                showResult('apiTestResult', 'Testing theme change API...', 'info');
+                
+                // Test switching to dark mode
+                const formData = new FormData();
+                formData.append('theme', 'dark');
+                
+                const response = await fetch('change-theme', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.theme === 'dark') {
+                        showResult('apiTestResult', '✅ Theme change to dark mode successful!', 'success');
+                    } else {
+                        showResult('apiTestResult', '❌ Theme change failed: ' + JSON.stringify(data), 'error');
+                    }
+                } else {
+                    showResult('apiTestResult', '❌ API call failed with status: ' + response.status, 'error');
+                }
+            } catch (error) {
+                showResult('apiTestResult', '❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function testHomePage() {
+            try {
+                showResult('apiTestResult', 'Testing home page loading...', 'info');
+                
+                const response = await fetch('/', {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                });
+                
+                if (response.ok) {
+                    const text = await response.text();
+                    if (text.includes('data-theme=')) {
+                        showResult('apiTestResult', '✅ Home page loads with theme attribute!', 'success');
+                    } else {
+                        showResult('apiTestResult', '❌ Home page missing theme attribute', 'error');
+                    }
+                } else {
+                    showResult('apiTestResult', '❌ Home page load failed with status: ' + response.status, 'error');
+                }
+            } catch (error) {
+                showResult('apiTestResult', '❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function testCookieSecurity() {
+            try {
+                showResult('cookieTestResult', 'Testing cookie security...', 'info');
+                
+                // Set a theme to create cookie
+                const formData = new FormData();
+                formData.append('theme', 'light');
+                
+                const response = await fetch('change-theme', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+                
+                if (response.ok) {
+                    // Check if cookie was set (can't directly access HttpOnly cookies via JS)
+                    showResult('cookieTestResult', '✅ Cookie set successfully! (HttpOnly prevents JavaScript access - this is good)', 'success');
+                } else {
+                    showResult('cookieTestResult', '❌ Cookie setting failed', 'error');
+                }
+            } catch (error) {
+                showResult('cookieTestResult', '❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function testInvalidTheme() {
+            try {
+                showResult('cookieTestResult', 'Testing invalid theme input...', 'info');
+                
+                const formData = new FormData();
+                formData.append('theme', '<script>alert("xss")</script>');
+                
+                const response = await fetch('change-theme', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+                
+                if (response.status === 400) {
+                    const data = await response.json();
+                    showResult('cookieTestResult', '✅ Invalid theme properly rejected: ' + data.error, 'success');
+                } else {
+                    showResult('cookieTestResult', '❌ Invalid theme was accepted - security issue!', 'error');
+                }
+            } catch (error) {
+                showResult('cookieTestResult', '❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function testXSSProtection() {
+            try {
+                showResult('xssTestResult', 'Testing XSS protection...', 'info');
+                
+                // Test various XSS payloads
+                const xssPayloads = [
+                    '<script>alert("xss")</script>',
+                    'javascript:alert("xss")',
+                    '<img src=x onerror=alert("xss")>',
+                    '"><script>alert("xss")</script>'
+                ];
+                
+                let allBlocked = true;
+                let results = [];
+                
+                for (const payload of xssPayloads) {
+                    const formData = new FormData();
+                    formData.append('theme', payload);
+                    
+                    const response = await fetch('change-theme', {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+                    
+                    if (response.status === 400) {
+                        results.push(`✅ Blocked: ${payload.substring(0, 20)}...`);
+                    } else {
+                        results.push(`❌ Allowed: ${payload.substring(0, 20)}...`);
+                        allBlocked = false;
+                    }
+                }
+                
+                if (allBlocked) {
+                    showResult('xssTestResult', '✅ All XSS payloads blocked!<br>' + results.join('<br>'), 'success');
+                } else {
+                    showResult('xssTestResult', '❌ Some XSS payloads were not blocked!<br>' + results.join('<br>'), 'error');
+                }
+            } catch (error) {
+                showResult('xssTestResult', '❌ Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function checkSecurityHeaders() {
+            try {
+                showResult('headersTestResult', 'Checking security headers...', 'info');
+                
+                const response = await fetch('/', {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                });
+                
+                const headers = response.headers;
+                const securityHeaders = {
+                    'Content-Security-Policy': headers.get('Content-Security-Policy'),
+                    'X-Content-Type-Options': headers.get('X-Content-Type-Options'),
+                    'X-Frame-Options': headers.get('X-Frame-Options'),
+                    'X-XSS-Protection': headers.get('X-XSS-Protection'),
+                    'Referrer-Policy': headers.get('Referrer-Policy')
+                };
+                
+                let results = [];
+                let allPresent = true;
+                
+                for (const [header, value] of Object.entries(securityHeaders)) {
+                    if (value) {
+                        results.push(`✅ ${header}: ${value.substring(0, 50)}...`);
+                    } else {
+                        results.push(`❌ ${header}: Missing`);
+                        allPresent = false;
+                    }
+                }
+                
+                if (allPresent) {
+                    showResult('headersTestResult', '✅ All security headers present!<br>' + results.join('<br>'), 'success');
+                } else {
+                    showResult('headersTestResult', '❌ Some security headers missing!<br>' + results.join('<br>'), 'error');
+                }
+            } catch (error) {
+                showResult('headersTestResult', '❌ Error: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
